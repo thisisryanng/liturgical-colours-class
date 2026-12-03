@@ -70,7 +70,7 @@
   .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--bg); border-top: 1px solid var(--line);
          padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .nav .in { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
-  .nav button { flex: 1; padding: 18px 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-weight: 800; font-size: 21px; }
+  .nav button { flex: 1; white-space: nowrap; padding: 18px 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-weight: 800; font-size: 21px; }
   .nav button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 1.4; }
   .nav button:disabled { opacity: .35; }
   .follow { text-align: center; margin: 8px 0 0; }
@@ -98,7 +98,7 @@
   </div>
   <div id="clockWrap" class="hidden">
     <div class="clock">
-      <div><div class="lbl">Class time</div><div class="big" id="elapsed">0:00</div></div>
+      <div><div class="lbl">Class time · <span id="wall"></span></div><div class="big" id="elapsed">0:00</div></div>
       <div class="left"><div class="lbl" id="leftLbl">Left in this part</div><div class="big" id="remain">0:00</div></div>
     </div>
     <div class="bar"><i id="progress"></i></div>
@@ -299,10 +299,11 @@ function tick() {
   const e = elapsedSec();
   const ni = nowIdx();
   if (follow && viewIdx !== ni) { viewIdx = ni; renderCard(); window.scrollTo({ top: 0 }); }
-  $('#elapsed').textContent = mmss(e);
+  $('#elapsed').textContent = hm(Math.floor(e / 60));
   const cur = SECTIONS[ni];
   if (e >= 90*60) { $('#leftLbl').textContent = 'Over time'; $('#remain').textContent = '+' + mmss(e - 90*60); }
-  else { $('#leftLbl').textContent = 'Left: ' + cur.title.slice(0, 18); $('#remain').textContent = mmss(cur.end*60 - e); }
+  else { $('#leftLbl').textContent = 'Left in this part'; $('#remain').textContent = mmss(cur.end*60 - e); }
+  $('#wall').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   $('#progress').style.width = Math.min(100, e / (90*60) * 100) + '%';
 }
 
