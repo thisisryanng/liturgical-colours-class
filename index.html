@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1b26">
+<title>Church Colours Class</title>
+<style>
+  :root {
+    --bg: #faf8f4; --card: #ffffff; --ink: #1d1b26; --muted: #5c5868; --line: #e4e0d8;
+    --accent: #5b3fa8; --accent-ink: #ffffff; --soft: #f1edf9;
+    --green: #2f8a4c; --purple: #6b3fa8; --white: #c9a227; --red: #c8352c; --rose: #d9668f; --grey: #6f6b78;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14131a; --card: #1f1d28; --ink: #f4f2f8; --muted: #b3aec0; --line: #33303f;
+      --accent: #b79cf0; --accent-ink: #14131a; --soft: #2a2638;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 21px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 0 16px calc(120px + env(safe-area-inset-bottom));
+    max-width: 720px; margin: 0 auto;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* Top bar */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 8px; }
+  .tab { flex: 1; padding: 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-weight: 700; font-size: 20px; }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .clock .big { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+  .clock .lbl { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .clock .left { text-align: right; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s; }
+
+  /* Start box */
+  .startbox { background: var(--soft); border-radius: 18px; padding: 18px; margin: 18px 0; text-align: center; }
+  .startbox p { margin: 0 0 12px; color: var(--muted); font-size: 18px; }
+  .btn { padding: 16px 22px; border-radius: 14px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 22px; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .small { font-size: 16px; padding: 10px 14px; }
+
+  /* Section card */
+  .sec { background: var(--card); border: 1px solid var(--line); border-left: 14px solid var(--c, var(--accent)); border-radius: 18px; padding: 18px 18px 20px; margin: 18px 0; }
+  .sec .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .pill { font-size: 16px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--soft); color: var(--ink); }
+  .pill.now { background: var(--accent); color: var(--accent-ink); }
+  .sec h2 { font-size: 34px; line-height: 1.15; margin: 6px 0 4px; }
+  .who { font-size: 19px; color: var(--muted); margin-bottom: 10px; }
+  .who b { color: var(--ink); }
+  .sec h3 { font-size: 16px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 6px; }
+  .sec ul, .sec ol { margin: 0; padding-left: 1.15em; }
+  .sec li { margin: 6px 0; }
+  .say { font-size: 24px; font-weight: 700; background: var(--soft); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+  .next { margin-top: 18px; padding: 14px; border-radius: 12px; border: 2px dashed var(--line); font-size: 20px; }
+  .next b { color: var(--accent); }
+  .src { font-size: 14px; color: var(--muted); margin-top: 12px; }
+  table.calls { width: 100%; border-collapse: collapse; font-size: 20px; }
+  table.calls td { padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.calls td:last-child { text-align: right; font-weight: 800; white-space: nowrap; }
+  .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -2px; margin-left: 6px; border: 1px solid rgba(0,0,0,.2); }
+
+  /* Bottom nav */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--bg); border-top: 1px solid var(--line);
+         padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .nav .in { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
+  .nav button { flex: 1; padding: 18px 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font-weight: 800; font-size: 21px; }
+  .nav button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 1.4; }
+  .nav button:disabled { opacity: .35; }
+  .follow { text-align: center; margin: 8px 0 0; }
+
+  /* Prep */
+  .prep h2 { font-size: 30px; margin: 22px 0 6px; }
+  .prep .intro { color: var(--muted); font-size: 18px; margin: 0 0 8px; }
+  .check { display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .check input { width: 30px; height: 30px; flex: none; margin-top: 2px; accent-color: var(--accent); }
+  .check .t { font-weight: 700; }
+  .check .d { font-size: 17px; color: var(--muted); margin-top: 2px; }
+  .check.done .t { text-decoration: line-through; color: var(--muted); }
+  .progress { font-weight: 800; color: var(--accent); }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .sw { flex: 1 1 110px; border-radius: 12px; padding: 12px 10px; color: #fff; font-weight: 800; text-align: center; font-size: 18px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tabClass" role="tab" aria-selected="true">Class</button>
+    <button class="tab" id="tabPrep" role="tab" aria-selected="false">Prep</button>
+  </div>
+  <div id="clockWrap" class="hidden">
+    <div class="clock">
+      <div><div class="lbl">Class time</div><div class="big" id="elapsed">0:00</div></div>
+      <div class="left"><div class="lbl" id="leftLbl">Left in this part</div><div class="big" id="remain">0:00</div></div>
+    </div>
+    <div class="bar"><i id="progress"></i></div>
+  </div>
+</div>
+
+<main id="classView">
+  <div class="startbox" id="startBox">
+    <p>Tap Start when you begin the opening prayer. The page then follows the clock and shows what you should be doing.</p>
+    <div class="row"><button class="btn" id="startBtn">Start class</button></div>
+  </div>
+  <div id="card"></div>
+  <div class="startbox hidden" id="adjustBox">
+    <p>Clock running fast or slow?</p>
+    <div class="row">
+      <button class="btn ghost small" data-adj="-1">Started 1 min later</button>
+      <button class="btn ghost small" data-adj="1">Started 1 min earlier</button>
+      <button class="btn ghost small" id="resetBtn">Reset clock</button>
+    </div>
+  </div>
+</main>
+
+<main id="prepView" class="prep hidden"></main>
+
+<nav class="nav" id="nav">
+  <div class="in">
+    <button id="prevBtn">&larr; Back</button>
+    <button id="nowBtn" class="primary">Now</button>
+    <button id="nextBtn">Next &rarr;</button>
+  </div>
+</nav>
+
+<script>
+const C = { green:'var(--green)', purple:'var(--purple)', white:'var(--white)', red:'var(--red)', rose:'var(--rose)', grey:'var(--grey)', accent:'var(--accent)' };
+const HEX = { Green:'#2f8a4c', Purple:'#6b3fa8', White:'#f4f1e6', Red:'#c8352c', Rose:'#d9668f' };
+
+// start / end are minutes from the start of class
+const SECTIONS = [
+  { start:0, end:5, slides:'Slide 1', title:'Welcome & opening prayer', lead:'Ryan', help:'Partner settles the kids', c:'accent',
+    points:['Learn names.', 'Sign of the Cross + Our Father.'],
+    say:'"Today we are going to be COLOUR DETECTIVES in church!"',
+    next:'"First, a question for you…" → slide 2' },
+  { start:5, end:12, slides:'Slide 2', title:'Favourite colour', lead:'Ryan', c:'accent',
+    points:['Ask: "What\'s your favourite colour? WHY?" Take 6–8 answers.', 'Colours make us feel things: happy, calm, excited.', 'The Church uses colours to help us feel and remember things too.'],
+    next:'"Have you noticed colours in church?" → slide 3' },
+  { start:12, end:18, slides:'Slides 3–4', title:'Church has colours too', lead:'Ryan', c:'accent',
+    points:['Ask: "What changes colour in church?" Father\'s clothes, the altar cloth, the banner.', 'The big robe = CHASUBLE (CHAZ-oo-bul). The long scarf = STOLE.', 'Slide 4 photos: "Same Mass, different colours. Why?"', 'Each colour tells us what the Church is celebrating.'],
+    next:'Hand over to <b>Partner</b>: "Let\'s meet the colours one by one!"', src:'Textbook p.196' },
+  { start:18, end:22, slides:'Slide 5', title:'RED', lead:'Partner', help:'Ryan does the action with the kids', c:'red',
+    points:['When: Pentecost, feasts of the Apostles and martyrs.', 'Means: the fire of love, and blood given for Jesus.', 'Also red: Palm Sunday and Good Friday.'],
+    say:'"Red is fire and brave love."', action:'Wiggle fingers up like flames', next:'Green → slide 6', src:'Textbook p.28 · Palm Sunday/Good Friday: Research' },
+  { start:22, end:26, slides:'Slide 6', title:'GREEN', lead:'Partner', help:'Ryan does the action', c:'green',
+    points:['When: Ordinary Time, most of the year.', 'Means: hope.', '"Ordinary" isn\'t boring: it means counted weeks (1st, 2nd, 3rd Sunday).'],
+    say:'"Green like plants. We grow closer to Jesus every week."', action:'Hands grow up from the floor', next:'White → slide 7', src:'Textbook p.28' },
+  { start:26, end:30, slides:'Slide 7', title:'WHITE or GOLD', lead:'Partner', help:'Ryan does the action', c:'white',
+    points:['When: feasts of Jesus, Mary, saints who were not martyrs. All of Christmas and Easter.', 'Means: glory, joy, a clean heart.', 'You\'ll wear white at First Holy Communion too!'],
+    say:'"White is the PARTY colour for Jesus!"', action:'Arms up wide: "Alleluia!"', next:'Rose → slide 8', src:'Textbook p.27–28' },
+  { start:30, end:34, slides:'Slide 8', title:'ROSE (pink)', lead:'Partner', help:'Ryan does the action', c:'rose',
+    points:['When: only TWO Sundays a year: 3rd Sunday of Advent, 4th Sunday of Lent.', 'Means: joy and love.', 'Advent wreath: 3 purple candles + 1 pink, lit on 13 December.'],
+    say:'"Rose means: Rejoice, we\'re almost there!"', action:'Big smile + thumbs up', next:'Purple → slide 9', src:'Textbook p.28' },
+  { start:34, end:38, slides:'Slide 9', title:'PURPLE', lead:'Partner', help:'Ryan does the action', c:'purple',
+    points:['When: Advent and Lent, and Masses for people who have died.', 'Means: being humble and saying sorry.', 'It\'s Advent NOW, so Father is wearing purple!', 'At First Confession the priest wears a purple stole.'],
+    say:'"Purple means GET READY!"', action:'Hands together, head bowed', next:'Hand over to <b>Ryan</b>: "Let\'s see if you remember… GAME TIME!"', src:'Textbook p.28' },
+  { start:38, end:50, slides:'Slides 10–11', title:'GAME: Colour Corners', lead:'Ryan hosts', help:'Partner hands out cards and spots the last kid', c:'accent', game:true,
+    steps:['Pick 5 volunteers. Give each one a colour card.', 'They stand in a row at the front holding their card up.', 'Ryan calls out a day. Everyone else runs to the right colour.', 'Last one there does a forfeit (slide 11): sing a line of a hymn, do a colour action, or name a saint.', 'Swap volunteers every 3–4 rounds.'],
+    next:'5-minute break' , src:'Teacher notes · Palm Sunday/Good Friday colours: Research' },
+  { start:50, end:55, slides:'Stay on slide 11', title:'Break', lead:'Both', c:'grey',
+    points:['Water and stretch.', 'Partner: get worksheets and crayons ready.'],
+    next:'Partner: "Do you know the months of the year?" → slide 12' },
+  { start:55, end:60, slides:'Slides 12–13', title:'The Church has a calendar', lead:'Partner', help:'Ryan on the clicker', c:'purple',
+    points:['Ask: "What\'s the first month? The last?" Chant the months.', 'The Church\'s calendar is the LITURGICAL CALENDAR. It tells the story of Jesus, every year.', 'Our New Year = 1 January. The Church\'s New Year = 1st Sunday of Advent (29 Nov). It just started!'],
+    next:'"Let\'s build the Church\'s year, piece by piece" → slide 14', src:'Textbook p.196 · date: Research' },
+  { start:60, end:70, slides:'Slides 14–19', title:'Build the wheel', lead:'Partner', help:'Ryan on the clicker', c:'green', wheel:true,
+    note:'The wheel uses some non-Catholic names. Say "Ordinary Time" and "Christ the King".',
+    next:'Hand out worksheets. Leave slide 19 up.', src:'Textbook p.27 wheel, p.196 · colours of Holy Week days: Research' },
+  { start:70, end:82, slides:'Slide 19 stays up', title:'Colour-the-wheel worksheet', lead:'Both', help:'walk around and help', c:'accent', worksheet:true,
+    next:'Hand over to <b>Ryan</b> for the quiz', src:'Teacher notes · symbols: Textbook p.27' },
+  { start:82, end:87, slides:'Slide 19', title:'Recap quiz', lead:'Ryan', c:'accent', quiz:true,
+    next:'Hand over to <b>Partner</b> for the closing prayer' },
+  { start:87, end:90, slides:'Slide 19', title:'Closing prayer', lead:'Partner', c:'accent',
+    points:['Closing prayer (Glory Be or Hail Mary).', 'Thank the kids!'],
+    say:'"Homework: spot the colour at Mass tomorrow!" (Purple)',
+    next:'Class done. Well done!' },
+];
+
+const GAME_CALLS = [
+  ['Christmas Day','White'], ['Easter Sunday','White'], ['Pentecost Sunday','Red'], ['A normal Sunday in Ordinary Time','Green'],
+  ['First Sunday of Advent','Purple'], ['Ash Wednesday','Purple'], ['A feast of Mother Mary','White'], ['Feast of an Apostle, like St Peter','Red'],
+  ['3rd Sunday of Advent (Gaudete)','Rose'], ['4th Sunday of Lent (Laetare)','Rose'], ['Palm Sunday','Red'], ['Good Friday','Red'],
+];
+const WHEEL = [
+  ['Slides 14–15','The circle is the Church\'s whole year. Where does it start? At the top: Advent!'],
+  ['Slide 16','ADVENT (purple): waiting for baby Jesus. CHRISTMAS + EPIPHANY (white): Jesus is born, wise men visit. ORDINARY TIME (green): Jesus grows up and teaches.'],
+  ['Slide 17','LENT (purple): 40 days, starts on Ash Wednesday. HOLY WEEK: Palm Sunday (red), Holy Thursday: Jesus gave us the FIRST HOLY COMMUNION (white), Good Friday: Jesus died for us (red).'],
+  ['Slide 18','EASTER (white): Jesus is alive! 50 days. ASCENSION: Jesus goes up to heaven. PENTECOST (red): the Holy Spirit comes like fire.'],
+  ['Slide 19','ORDINARY TIME (green), the biggest slice: the Church grows. All Saints + All Souls. Ends with Christ the King, then back to Advent!'],
+];
+const QUIZ = [
+  ['Which colour means "get ready"?','Purple'], ['What season are we in right now?','Advent'], ['When does the Church\'s year start?','1st Sunday of Advent'],
+  ['Which colour do we see most of the year?','Green'], ['Which colour only comes twice a year?','Rose'], ['Why is Pentecost red?','The Holy Spirit came like fire'],
+  ['What colour is Easter?','White or gold'], ['On which day did Jesus give us the first Holy Communion?','Holy Thursday'], ['What colour will Father wear tomorrow?','Purple'],
+];
+
+const PREP = [
+  { group:'Make or buy', items:[
+    ['cards','5 colour cards for the game','A4 card or paper in green, purple, white, red and rose/pink. Write the colour name in big letters on each.'],
+    ['sheets','Worksheet: one blank circle per child, plus spares','Divide each circle into 7 slices and label them: Advent, Christmas, Ordinary Time, Lent, Easter, Pentecost, Ordinary Time. Make the second Ordinary Time slice about half the circle.'],
+    ['crayons','Crayons or coloured pencils','Green, purple, red, pink, and yellow (for gold). White crayon won\'t show: kids can leave white slices blank or outline them in yellow.'],
+    ['forfeits','Forfeit ideas ready for the game','Sing a line of a hymn, do a colour\'s hand action, or name a saint.'],
+    ['prizes','Optional: stickers or small prizes','For the game winners or the quiz.'],
+    ['wreath','Optional: Advent wreath or a photo of one','To show the 3 purple candles and 1 pink candle.'],
+  ]},
+  { group:'Tech', items:[
+    ['deck','Canva deck opens on the class screen','Use Present → Presenter view so you can see the speaker notes. Test the clicker.'],
+    ['phone','Phone charged, this page open','Tap "Start class" at the opening prayer. Keep the screen awake.'],
+  ]},
+  { group:'Together with your partner', items:[
+    ['roles','Agree who leads which part','Plan: Ryan leads Welcome, Favourite colour, Church has colours, Game, Quiz. Partner leads the 5 colours, Calendar, Wheel, Closing prayer. Swap if you prefer.'],
+    ['actions','Practise the 5 hand actions','Red: flames. Green: grow like a plant. White: arms up "Alleluia!". Rose: thumbs up. Purple: hands together.'],
+    ['read','Both read the speaker notes in Canva once','Each slide has time, who leads, what to say and the handover.'],
+    ['check','Check this weekend\'s Mass colour','Sunday 6 December is the 2nd Sunday of Advent: purple. Rose comes on 13 December.'],
+  ]},
+  { group:'On the day', items:[
+    ['early','Arrive 15 minutes early','Load the deck, put worksheets and crayons out of reach until 1:10.'],
+    ['water','Water for the break at 0:50',''],
+  ]},
+];
+
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+let startAt = store.get('startAt', null);   // ms timestamp
+let viewIdx = 0;
+let follow = true;
+
+function mmss(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
+function hm(min) { return Math.floor(min/60) + ':' + String(min%60).padStart(2,'0'); }
+function elapsedSec() { return startAt ? (Date.now() - startAt) / 1000 : 0; }
+function nowIdx() {
+  const m = elapsedSec() / 60;
+  let i = SECTIONS.findIndex(s => m >= s.start && m < s.end);
+  if (i === -1) i = m >= 90 ? SECTIONS.length - 1 : 0;
+  return i;
+}
+
+function list(items, tag='ul') { return `<${tag}>` + items.map(x => `<li>${x}</li>`).join('') + `</${tag}>`; }
+
+function renderCard() {
+  const s = SECTIONS[viewIdx];
+  const isNow = startAt && viewIdx === nowIdx() && elapsedSec() < 90*60;
+  let h = `<section class="sec" style="--c:${C[s.c]}">
+    <div class="meta"><span class="pill ${isNow ? 'now' : ''}">${isNow ? 'NOW · ' : ''}${hm(s.start)}–${hm(s.end)}</span><span class="pill">${s.slides}</span><span class="pill">${viewIdx+1} of ${SECTIONS.length}</span></div>
+    <h2>${s.title}</h2>
+    <div class="who">Lead: <b>${s.lead}</b>${s.help ? ' · ' + s.help : ''}</div>`;
+  if (s.say) h += `<div class="say">${s.say}</div>`;
+  if (s.points) h += `<h3>Main points</h3>` + list(s.points);
+  if (s.action) h += `<h3>Hand action</h3><div class="say">${s.action}</div>`;
+  if (s.game) {
+    h += `<h3>How to play</h3>` + list(s.steps, 'ol');
+    h += `<h3>Call these out (easy → hard)</h3><table class="calls">` +
+      GAME_CALLS.map(([d,c]) => `<tr><td>${d}</td><td>${c}<span class="dot" style="background:${HEX[c]}"></span></td></tr>`).join('') + `</table>`;
+  }
+  if (s.wheel) {
+    h += `<div class="say" style="font-size:19px">${s.note}</div><h3>Tell the story as each slice appears</h3>` +
+      list(WHEEL.map(([sl, t]) => `<b>${sl}:</b> ${t}`));
+  }
+  if (s.worksheet) {
+    h += `<h3>Instructions</h3>` + list([
+      'Hand out one circle and crayons per child.',
+      'Colour each slice using slide 19 as a guide.',
+      'Early finishers: draw a symbol in each slice: wreath (Advent), manger (Christmas), palm leaf (Lent), empty tomb (Easter), flames (Pentecost), plants (Ordinary Time).',
+      'Add a small pink candle in Advent and a pink dot in Lent for the rose Sundays.'], 'ol');
+    h += `<h3>Answer key</h3><table class="calls">` +
+      [['Advent','Purple'],['Christmas','White'],['Ordinary Time','Green'],['Lent','Purple'],['Easter','White'],['Pentecost','Red'],['Ordinary Time (biggest)','Green']]
+      .map(([d,c]) => `<tr><td>${d}</td><td>${c}<span class="dot" style="background:${HEX[c]}"></span></td></tr>`).join('') + `</table>`;
+  }
+  if (s.quiz) {
+    h += `<h3>Hands up or shout out</h3><table class="calls">` + QUIZ.map(([q,a], i) => `<tr><td>${i+1}. ${q}</td><td>${a}</td></tr>`).join('') + `</table>`;
+  }
+  h += `<div class="next">Next: ${s.next}</div>`;
+  if (s.src) h += `<div class="src">Source: ${s.src}</div>`;
+  h += `</section>`;
+  $('#card').innerHTML = h;
+  $('#prevBtn').disabled = viewIdx === 0;
+  $('#nextBtn').disabled = viewIdx === SECTIONS.length - 1;
+}
+
+function tick() {
+  const started = !!startAt;
+  $('#startBox').classList.toggle('hidden', started);
+  $('#adjustBox').classList.toggle('hidden', !started);
+  $('#clockWrap').classList.toggle('hidden', !started);
+  $('#nowBtn').textContent = started ? (follow ? 'Now' : 'Back to now') : 'Now';
+  if (!started) return;
+  const e = elapsedSec();
+  const ni = nowIdx();
+  if (follow && viewIdx !== ni) { viewIdx = ni; renderCard(); window.scrollTo({ top: 0 }); }
+  $('#elapsed').textContent = mmss(e);
+  const cur = SECTIONS[ni];
+  if (e >= 90*60) { $('#leftLbl').textContent = 'Over time'; $('#remain').textContent = '+' + mmss(e - 90*60); }
+  else { $('#leftLbl').textContent = 'Left: ' + cur.title.slice(0, 18); $('#remain').textContent = mmss(cur.end*60 - e); }
+  $('#progress').style.width = Math.min(100, e / (90*60) * 100) + '%';
+}
+
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && startAt) keepAwake(); });
+
+$('#startBtn').onclick = () => { startAt = Date.now(); store.set('startAt', startAt); follow = true; keepAwake(); tick(); renderCard(); };
+$('#resetBtn').onclick = () => { if (confirm('Reset the class clock?')) { startAt = null; store.set('startAt', null); viewIdx = 0; follow = true; renderCard(); tick(); } };
+document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => { startAt -= Number(b.dataset.adj) * 60000; store.set('startAt', startAt); tick(); renderCard(); });
+$('#prevBtn').onclick = () => { if (viewIdx > 0) { viewIdx--; follow = false; renderCard(); tick(); window.scrollTo({ top: 0 }); } };
+$('#nextBtn').onclick = () => { if (viewIdx < SECTIONS.length - 1) { viewIdx++; follow = false; renderCard(); tick(); window.scrollTo({ top: 0 }); } };
+$('#nowBtn').onclick = () => { follow = true; viewIdx = startAt ? nowIdx() : 0; renderCard(); tick(); window.scrollTo({ top: 0 }); };
+
+// Prep
+function renderPrep() {
+  const done = store.get('prep', {});
+  const total = PREP.reduce((n, g) => n + g.items.length, 0);
+  const count = Object.values(done).filter(Boolean).length;
+  let h = `<h2>Before class</h2><p class="intro">Tick things off as you get them ready. <span class="progress">${count} of ${total} done</span></p>
+    <div class="swatches">${Object.entries(HEX).map(([n,c]) => `<div class="sw" style="background:${c};${n==='White'?'color:#1d1b26;border:1px solid #ccc':''}">${n}</div>`).join('')}</div>`;
+  for (const g of PREP) {
+    h += `<h2 style="font-size:24px">${g.group}</h2>`;
+    for (const [id, t, d] of g.items) {
+      h += `<label class="check ${done[id] ? 'done' : ''}"><input type="checkbox" data-id="${id}" ${done[id] ? 'checked' : ''}><div><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ''}</div></label>`;
+    }
+  }
+  h += `<div class="row" style="margin:20px 0"><button class="btn ghost small" id="clearPrep">Untick everything</button></div>`;
+  $('#prepView').innerHTML = h;
+  $('#prepView').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
+    const d = store.get('prep', {}); d[cb.dataset.id] = cb.checked; store.set('prep', d); renderPrep();
+  });
+  $('#clearPrep').onclick = () => { store.set('prep', {}); renderPrep(); };
+}
+
+function showTab(name) {
+  const prep = name === 'prep';
+  $('#tabPrep').setAttribute('aria-selected', prep);
+  $('#tabClass').setAttribute('aria-selected', !prep);
+  $('#prepView').classList.toggle('hidden', !prep);
+  $('#classView').classList.toggle('hidden', prep);
+  $('#nav').classList.toggle('hidden', prep);
+  if (prep) renderPrep();
+  window.scrollTo({ top: 0 });
+}
+$('#tabPrep').onclick = () => showTab('prep');
+$('#tabClass').onclick = () => showTab('class');
+
+if (startAt) { viewIdx = nowIdx(); keepAwake(); }
+renderCard(); tick();
+showTab(startAt ? 'class' : 'prep');
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
